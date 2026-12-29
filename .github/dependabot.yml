@@ -1,24 +1,13 @@
-# Dependabot configuration
-# https://docs.github.com/en/code-security/dependabot/dependabot-version-updates/configuring-dependabot-version-updates#enabling-github-dependabot-version-updates
-# https://til.simonwillison.net/github/dependabot-python-setup
-
+# https://docs.github.com/en/code-security/dependabot/dependabot-version-updates/configuring-dependabot-version-updates
 version: 2
 updates:
-  # Monitor pip dependencies
-  - package-ecosystem: pip
-    directory: "/"
-    schedule:
-      interval: monthly
-    groups:
-      python-packages:
-        patterns:
-          - "*"
-
-  # Monitor GitHub Actions and propose updates for security and maintenance
+  # Python dependencies are unpinned; cron.yml tests new releases
   - package-ecosystem: github-actions
     directory: "/"
     schedule:
       interval: monthly
+    cooldown:
+      default-days: 7
     groups:
       github-actions:
         patterns:

@@ -3,7 +3,7 @@
 [![License BSD-3](https://img.shields.io/pypi/l/nbatch.svg?color=green)](https://github.com/ndev-kit/nbatch/raw/main/LICENSE)
 [![PyPI](https://img.shields.io/pypi/v/nbatch.svg?color=green)](https://pypi.org/project/nbatch)
 [![Python Version](https://img.shields.io/pypi/pyversions/nbatch.svg?color=green)](https://python.org)
-[![tests](https://github.com/ndev-kit/nbatch/workflows/tests/badge.svg)](https://github.com/ndev-kit/nbatch/actions)
+[![ci](https://github.com/ndev-kit/nbatch/actions/workflows/ci.yml/badge.svg)](https://github.com/ndev-kit/nbatch/actions/workflows/ci.yml)
 [![codecov](https://codecov.io/gh/ndev-kit/nbatch/branch/main/graph/badge.svg)](https://codecov.io/gh/ndev-kit/nbatch)
 [![napari hub](https://img.shields.io/endpoint?url=https://api.napari-hub.org/shields/nbatch)](https://napari-hub.org/plugins/nbatch)
 [![npe2](https://img.shields.io/badge/plugin-npe2-blue?link=https://napari.org/stable/plugins/index.html)](https://napari.org/stable/plugins/index.html)
@@ -27,12 +27,6 @@ nbatch provides a foundation for batch processing operations. It's designed to w
 
 ```bash
 pip install nbatch
-```
-
-For development:
-
-```bash
-pip install -e . --group dev
 ```
 
 ## Quick Start
@@ -201,7 +195,7 @@ def process_image(path, model, output_dir):
 class MyWidget:
     def __init__(self, viewer):
         self._viewer = viewer
-        
+
         # Create runner once - reusable for all batches
         self.runner = BatchRunner(
             on_start=self._on_batch_start,
@@ -210,35 +204,35 @@ class MyWidget:
             on_error=self._on_item_error,
             on_cancel=self._on_cancelled,
         )
-        
+
         self._run_button.clicked.connect(self.run_batch)
         self._cancel_button.clicked.connect(self.runner.cancel)
-    
+
     def _on_batch_start(self, total):
         """Called when batch starts with total item count."""
         self._progress_bar.setValue(0)
         self._progress_bar.setMaximum(total)
-    
+
     def _on_item_complete(self, result, ctx):
         """Called after each item completes."""
         self._progress_bar.setValue(ctx.index + 1)
         # Optionally add result to viewer
         if result is not None:
             self._viewer.add_image(result, name=f"Result {ctx.index}")
-    
+
     def _on_batch_complete(self):
         errors = self.runner.error_count
         if errors > 0:
             self._progress_bar.label = f"Done with {errors} errors"
         else:
             self._progress_bar.label = "Complete!"
-    
+
     def _on_item_error(self, ctx, exception):
         self._progress_bar.label = f"Error on {ctx.item.name}"
-    
+
     def _on_cancelled(self):
         self._progress_bar.label = "Cancelled"
-    
+
     def run_batch(self):
         """Triggered by 'Run' button - just one line!"""
         self.runner.run(
@@ -277,7 +271,7 @@ def run_batch(self):
             ):
                 log(ctx, f"Processed: {ctx.item.name}")
                 yield ctx  # Enables progress updates
-    
+
     worker = _run()
     worker.yielded.connect(
         lambda ctx: self.progress_bar.setValue(int(ctx.progress * 100))
@@ -306,7 +300,7 @@ class BatchContext:
     index: int      # Zero-based index
     total: int      # Total items
     item: Any       # Current item
-    
+
     @property
     def progress(self) -> float: ...  # (index + 1) / total
     @property
@@ -350,7 +344,7 @@ class BatchRunner:
         on_error: Callable[[BatchContext, Exception], None] | None = None,
         on_cancel: Callable[[], None] | None = None,
     ): ...
-    
+
     def run(
         self,
         func: Callable,
@@ -363,26 +357,21 @@ class BatchRunner:
         recursive: bool = False,
         **kwargs,  # Passed to func!
     ) -> None: ...
-    
+
     def cancel(self) -> None: ...
-    
+
     @property
     def is_running(self) -> bool: ...
-    
+
     @property
     def was_cancelled(self) -> bool: ...
-    
+
     @property
     def error_count(self) -> int: ...  # Errors in current/last batch
 ```
 
 ## Contributing
-
-Contributions are welcome! Please ensure tests pass before submitting a pull request:
-
-```bash
-pytest --cov=src/nbatch
-```
+Contributions are welcome! See the [ndev-kit contributing guide](https://github.com/ndev-kit/.github/blob/main/CONTRIBUTING.md) for setup and tests.
 
 ## License
 

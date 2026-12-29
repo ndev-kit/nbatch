@@ -1,0 +1,24 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  ci:
+    uses: ndev-kit/.github/.github/workflows/ci.yml@v1 # zizmor: ignore[unpinned-uses]
+    permissions:
+      contents: read
+      id-token: write # codecov OIDC
+    with:
+      package: nbatch
+      lowest-direct: true
