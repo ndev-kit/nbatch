@@ -21,3 +21,4 @@ jobs:
       id-token: write # codecov OIDC
     with:
       package: nbatch
+      lowest-direct: true
