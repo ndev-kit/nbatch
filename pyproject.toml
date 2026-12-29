@@ -36,7 +36,7 @@ dependencies = [
 
 [project.optional-dependencies]
 napari = [
-    "napari>=0.6.0",
+    "napari>=0.5.4",
 ]
 qtpy-backend = [
     "pyqt6>=6.7",
@@ -51,7 +51,7 @@ dev = [
     "pytest>=8.0",  # https://docs.pytest.org/en/latest/contents.html
     "pytest-cov>=6.0",  # https://pytest-cov.readthedocs.io/en/latest/
     "pytest-qt>=4.4",  # Qt testing utilities (qtbot fixture)
-    "napari[pyqt6]>=0.6.0",  # Include napari and Qt for full test coverage
+    "napari[pyqt6]>=0.5.4",  # Include napari and Qt for full test coverage
     "prek>=0.3",
     "ruff>=0.14",
 ]
