@@ -1,3 +1,7 @@
+[build-system]
+requires = ["hatchling", "hatch-vcs"]
+build-backend = "hatchling.build"
+
 [project]
 name = "nbatch"
 dynamic = ["version"]
@@ -6,8 +10,7 @@ readme = "README.md"
 license = "BSD-3-Clause"
 license-files = ["LICENSE"]
 authors = [
-  {name = "Tim Monko"},
-  {email = "timmonko@gmail.com"},
+    { name = "Tim Monko", email = "timmonko@gmail.com" }
 ]
 classifiers = [
     "Development Status :: 2 - Pre-Alpha",
@@ -16,13 +19,13 @@ classifiers = [
     "Programming Language :: Python",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3 :: Only",
-    "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Topic :: Scientific/Engineering :: Image Processing",
 ]
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 # napari can be included in dependencies if napari imports are required.
 # However, you should not include napari[all], napari[qt],
 # or any other Qt bindings directly (e.g. PyQt5, PySide2).
@@ -45,11 +48,12 @@ all = [
 
 [dependency-groups]
 dev = [
-    "tox-uv",
     "pytest",  # https://docs.pytest.org/en/latest/contents.html
     "pytest-cov",  # https://pytest-cov.readthedocs.io/en/latest/
     "pytest-qt",  # Qt testing utilities (qtbot fixture)
     "napari[pyqt6]",  # Include napari and Qt for full test coverage
+    "prek",
+    "ruff",
 ]
 
 [project.entry-points."napari.manifest"]
@@ -61,22 +65,12 @@ nbatch = "nbatch:napari.yaml"
 "Source Code" = "https://github.com/ndev-kit/nbatch"
 "User Support" = "https://github.com/ndev-kit/nbatch/issues"
 
-[build-system]
-requires = ["setuptools>=42.0.0", "setuptools_scm"]
-build-backend = "setuptools.build_meta"
-
-[tool.setuptools]
-include-package-data = true
-
-[tool.setuptools.packages.find]
-where = ["src"]
-
-[tool.setuptools.package-data]
-"*" = ["*.yaml"]
-
-[tool.setuptools_scm]
-write_to = "src/nbatch/_version.py"
+[tool.hatch.version]
+source = "vcs"
 fallback_version = "0.0.1+nogit"
+
+[tool.hatch.build.hooks.vcs]
+version-file = "src/nbatch/_version.py"
 
 [tool.pytest.ini_options]
 minversion = "6.0"
