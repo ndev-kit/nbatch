@@ -41,6 +41,47 @@ def _is_zarr(path: Path) -> bool:
     return path.suffix.lower() == '.zarr' and path.is_dir()
 
 
+def image_stem(path: str | Path) -> str:
+    """The name of an image without its extension, `.ome` included.
+
+    >>> image_stem('cells.ome.zarr')
+    'cells'
+    """
+    stem = Path(path).stem
+    return stem[:-4] if stem.lower().endswith('.ome') else stem
+
+
+def find_matching_image(image_file: str | Path, directory: str | Path) -> Path:
+    """Find the image in another folder that belongs to *image_file*.
+
+    That is the one of the same name, or else the one that differs only in
+    its extension, such as the labels `cells.tiff` of the image `cells.czi`.
+
+    Raises
+    ------
+    FileNotFoundError
+        If there is none.
+    ValueError
+        If several differ only in their extension.
+    """
+    name, directory = Path(image_file).name, Path(directory)
+    if (directory / name).exists():
+        return directory / name
+    try:
+        images = discover_files(directory, IMAGE_PATTERNS)
+    except ValueError:  # no images
+        images = []
+    matches = [p for p in images if image_stem(p) == image_stem(name)]
+    if not matches:
+        raise FileNotFoundError(f'No image for {name} in {directory}.')
+    if len(matches) > 1:
+        names = ', '.join(p.name for p in matches)
+        raise ValueError(
+            f'Several images in {directory} could belong to {name}: {names}.'
+        )
+    return matches[0]
+
+
 def discover_files(
     source: str | Path | Iterable[str | Path],
     patterns: str | Sequence[str] = '*',

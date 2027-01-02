@@ -142,6 +142,26 @@ files = discover_files("/data/images", patterns=IMAGE_PATTERNS)
 
 A folder named `*.zarr` counts as one file, because an OME-Zarr image is a folder. nbatch never looks for files inside it.
 
+Match files between folders, such as images and their labels, by name:
+
+```python
+from nbatch import find_matching_image
+
+find_matching_image("images/cells.czi", "labels")  # labels/cells.tiff
+```
+
+### Saving Results
+
+```python
+from nbatch import replacing, result_path
+
+path = result_path("images/cells.czi", "results")  # results/cells.tiff
+with replacing(path) as new:  # an earlier result stays if this fails
+    save(new)
+```
+
+`result_path` never returns the path of the image itself.
+
 ### Logging
 
 Use `batch_logger` for structured logging. By default, it outputs to the console (stderr). Optionally log to a file:

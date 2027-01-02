@@ -7,7 +7,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from nbatch import BatchRunner, batch
+from nbatch import BatchRunner, batch, batch_warning
 
 # Check for napari/Qt availability for threading tests
 try:
@@ -775,3 +775,31 @@ class TestBatchRunnerNapariThreading:
         qtbot.waitUntil(lambda: not runner.is_running, timeout=5000)
 
         assert runner.error_count == 2
+
+
+def test_batch_warning(tmp_path, caplog):
+    """Warnings are counted, and logged with the name of the item."""
+    (tmp_path / 'a.tif').touch()
+    (tmp_path / 'b.tif').touch()
+
+    def process(path):
+        if path.stem == 'b':
+            batch_warning('only the first scene')
+
+    runner = BatchRunner()
+    for _ in range(2):  # the count starts again
+        runner.run(
+            process,
+            tmp_path,
+            patterns='*.tif',
+            threaded=False,
+            log_file=tmp_path / 'log.txt',
+        )
+        assert runner.warning_count == 1
+        assert runner.error_count == 0
+    log = (tmp_path / 'log.txt').read_text()
+    assert log.count('b.tif: only the first scene') == 2
+    assert 'a.tif: only' not in log
+
+    batch_warning('outside a batch')
+    assert 'outside a batch' in caplog.text
