@@ -12,6 +12,8 @@ BatchContext : dataclass
     Holds metadata about current item being processed.
 discover_files : function
     Discover files from paths, directories, or iterables.
+IMAGE_PATTERNS : tuple of str
+    Patterns of common image formats, for ``discover_files`` and ``batch``.
 batch_logger : context manager
     Scoped logging for batch operations with optional file output.
 BatchRunner : class
@@ -64,7 +66,11 @@ except ImportError:
 
 from nbatch._context import BatchContext
 from nbatch._decorator import batch
-from nbatch._discovery import discover_files, is_batch_input
+from nbatch._discovery import (
+    IMAGE_PATTERNS,
+    discover_files,
+    is_batch_input,
+)
 from nbatch._logging import BatchLogger, batch_logger
 from nbatch._runner import BatchRunner
 
@@ -74,6 +80,7 @@ __all__ = [
     # Context
     'BatchContext',
     # Discovery
+    'IMAGE_PATTERNS',
     'discover_files',
     'is_batch_input',
     # Logging

@@ -4,7 +4,13 @@ from pathlib import Path
 
 import pytest
 
-from nbatch import discover_files, is_batch_input
+from nbatch import (
+    IMAGE_PATTERNS,
+    BatchRunner,
+    batch,
+    discover_files,
+    is_batch_input,
+)
 
 
 class TestDiscoverFiles:
@@ -213,3 +219,53 @@ class TestIsBatchInput:
         assert is_batch_input(42) is False
         assert is_batch_input(None) is False
         assert is_batch_input({'a': 1}) is False
+
+
+class TestZarr:
+    """A Zarr store is a folder, but counts as one file."""
+
+    @pytest.fixture
+    def folder(self, tmp_path):
+        for name in ('a.ome.zarr', 'sub/b.zarr'):
+            store = tmp_path / name
+            (store / '0').mkdir(parents=True)
+            (store / 'zarr.json').write_text('{}')
+            (store / '0' / 'thumbnail.png').write_text('')
+        (tmp_path / 'c.tif').write_text('')
+        (tmp_path / 'log.txt').write_text('')
+        return tmp_path
+
+    def test_image_patterns(self, folder):
+        files = discover_files(folder, IMAGE_PATTERNS)
+        assert files == [folder / 'a.ome.zarr', folder / 'c.tif']
+
+    def test_recursive_stays_out_of_stores(self, folder):
+        files = discover_files(folder, recursive=True)
+        assert {f.relative_to(folder).as_posix() for f in files} == {
+            'a.ome.zarr',
+            'c.tif',
+            'log.txt',
+            'sub/b.zarr',
+        }
+
+    def test_store_is_a_single_item(self, folder):
+        store = folder / 'a.ome.zarr'
+        assert not is_batch_input(store)
+        assert discover_files(store) == [store]
+        assert batch(lambda path: path.name)(store) == 'a.ome.zarr'
+
+    def test_folder_inside_a_store_path(self, folder):
+        """Only parents below the searched folder matter."""
+        inside = folder / 'a.ome.zarr' / '0'
+        assert discover_files(inside) == [inside / 'thumbnail.png']
+
+    def test_runner(self, folder):
+        names = []
+        runner = BatchRunner(on_item_complete=lambda r, ctx: names.append(r))
+        runner.run(
+            lambda path: path.name,
+            folder,
+            patterns=IMAGE_PATTERNS,
+            threaded=False,
+        )
+        assert names == ['a.ome.zarr', 'c.tif']

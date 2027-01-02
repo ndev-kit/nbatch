@@ -14,6 +14,32 @@ from natsort import natsorted
 if TYPE_CHECKING:
     from collections.abc import Iterable, Sequence
 
+# Common image formats, for the patterns of `discover_files` and `batch`.
+IMAGE_PATTERNS: tuple[str, ...] = (
+    '*.tif',
+    '*.tiff',
+    '*.zarr',
+    '*.czi',
+    '*.nd2',
+    '*.lif',
+    '*.lsm',
+    '*.oib',
+    '*.oir',
+    '*.vsi',
+    '*.ims',
+    '*.dv',
+    '*.png',
+    '*.jpg',
+    '*.jpeg',
+    '*.bmp',
+    '*.gif',
+)
+
+
+def _is_zarr(path: Path) -> bool:
+    """Whether a path is a Zarr store, a folder that holds one image."""
+    return path.suffix.lower() == '.zarr' and path.is_dir()
+
 
 def discover_files(
     source: str | Path | Iterable[str | Path],
@@ -29,7 +55,8 @@ def discover_files(
     ----------
     source : str | Path | Iterable[str | Path]
         The source to discover files from. Can be:
-        - A single file path (returned as single-item list)
+        - A single file path (returned as single-item list). A folder named
+          ``*.zarr`` counts as a file here and below, as it holds one image.
         - A directory path (scanned for files matching patterns)
         - An iterable of file paths (converted to Path objects)
     patterns : str | Sequence[str], optional
@@ -69,6 +96,11 @@ def discover_files(
     >>> discover_files("/data", patterns=["*.tif", "*.png"])
     [PosixPath('/data/img1.png'), PosixPath('/data/img2.tif')]
 
+    All common image formats, OME-Zarr included:
+
+    >>> discover_files("/data", patterns=IMAGE_PATTERNS)
+    [PosixPath('/data/img1.png'), PosixPath('/data/img2.ome.zarr')]
+
     Explicit list:
 
     >>> discover_files(["file1.tif", "file2.tif"])
@@ -83,7 +115,7 @@ def discover_files(
         if not source.exists():
             raise FileNotFoundError(f'Source path does not exist: {source}')
 
-        if source.is_file():
+        if source.is_file() or _is_zarr(source):
             return [source]
 
         if source.is_dir():
@@ -148,8 +180,16 @@ def _discover_from_directory(
             pattern = f'**/{pattern}'
 
         matches = directory.glob(pattern)
-        # Only include files, not directories
-        files.update(p for p in matches if p.is_file())
+        # Only include files and Zarr stores, not what is inside a store
+        files.update(
+            p
+            for p in matches
+            if (p.is_file() or _is_zarr(p))
+            and not any(
+                parent.suffix.lower() == '.zarr'
+                for parent in p.relative_to(directory).parents
+            )
+        )
 
     if not files:
         raise ValueError(
@@ -174,7 +214,7 @@ def is_batch_input(item: object) -> bool:
     -------
     bool
         True if item is a list, tuple, or directory Path.
-        False for single files, strings, or other objects.
+        False for single files, Zarr stores, strings, or other objects.
 
     Examples
     --------
@@ -189,4 +229,4 @@ def is_batch_input(item: object) -> bool:
     """
     if isinstance(item, list | tuple):
         return True
-    return isinstance(item, Path) and item.is_dir()
+    return isinstance(item, Path) and item.is_dir() and not _is_zarr(item)

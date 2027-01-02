@@ -132,6 +132,16 @@ files = discover_files("/data/images", patterns=["*.tif", "*.png"])
 files = discover_files([path1, path2, path3])
 ```
 
+`IMAGE_PATTERNS` has the common image formats, so you don't need your own list:
+
+```python
+from nbatch import IMAGE_PATTERNS, discover_files
+
+files = discover_files("/data/images", patterns=IMAGE_PATTERNS)
+```
+
+A folder named `*.zarr` counts as one file, because an OME-Zarr image is a folder. nbatch never looks for files inside it.
+
 ### Logging
 
 Use `batch_logger` for structured logging. By default, it outputs to the console (stderr). Optionally log to a file:
