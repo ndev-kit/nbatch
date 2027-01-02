@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING, Any
 
 from nbatch._context import BatchContext
 from nbatch._discovery import discover_files, is_batch_input
-from nbatch._logging import BatchLogger, batch_logger
+from nbatch._logging import BatchLogger, batch_logger, collect_warnings
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Generator, Mapping, Sequence
@@ -119,6 +119,7 @@ class BatchRunner:
         self._is_running = False
         self._was_cancelled = False
         self._error_count = 0
+        self._warning_count = 0
         self._lock = threading.Lock()
 
         # For logging within run
@@ -141,6 +142,12 @@ class BatchRunner:
         """Number of errors encountered in the current/last batch."""
         with self._lock:
             return self._error_count
+
+    @property
+    def warning_count(self) -> int:
+        """Number of `batch_warning` calls during the last run."""
+        with self._lock:
+            return self._warning_count
 
     def cancel(self) -> None:
         """Request cancellation of the running batch.
@@ -219,6 +226,7 @@ class BatchRunner:
             self._cancel_requested = False
             self._was_cancelled = False
             self._error_count = 0
+            self._warning_count = 0
 
         # Normalize items to a list
         items_list = self._normalize_items(items, patterns, recursive)
@@ -385,7 +393,20 @@ class BatchRunner:
                 ctx = BatchContext(index=index, total=total, item=item)
 
                 try:
-                    result = func(item, *args, **kwargs)
+                    with collect_warnings() as messages:
+                        result = func(item, *args, **kwargs)
+
+                    for message in messages:
+                        with self._lock:
+                            self._warning_count += 1
+                        if self._batch_log is not None:
+                            self._batch_log.warning(
+                                ctx, f'{_item_name(item)}: {message}'
+                            )
+                        else:
+                            _logger.warning(
+                                '%s - %s: %s', ctx, _item_name(item), message
+                            )
 
                     if self._batch_log is not None:
                         self._batch_log(ctx, f'Completed: {_item_name(item)}')

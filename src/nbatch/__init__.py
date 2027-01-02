@@ -12,8 +12,18 @@ BatchContext : dataclass
     Holds metadata about current item being processed.
 discover_files : function
     Discover files from paths, directories, or iterables.
+IMAGE_PATTERNS : tuple of str
+    Patterns of common image formats, for ``discover_files`` and ``batch``.
+find_matching_image : function
+    Find the image in another folder that belongs to a file.
+result_path : function
+    Where to save the result for an image, never over the image itself.
+replacing : context manager
+    Replace an earlier result only once the new one is complete.
 batch_logger : context manager
     Scoped logging for batch operations with optional file output.
+batch_warning : function
+    Warn about the current item, from inside a batch function.
 BatchRunner : class
     Orchestrates batch operations with threading, progress, and cancellation.
     Uses napari's threading when available, falls back to standard threads.
@@ -64,8 +74,15 @@ except ImportError:
 
 from nbatch._context import BatchContext
 from nbatch._decorator import batch
-from nbatch._discovery import discover_files, is_batch_input
-from nbatch._logging import BatchLogger, batch_logger
+from nbatch._discovery import (
+    IMAGE_PATTERNS,
+    discover_files,
+    find_matching_image,
+    image_stem,
+    is_batch_input,
+)
+from nbatch._logging import BatchLogger, batch_logger, batch_warning
+from nbatch._results import replacing, result_path
 from nbatch._runner import BatchRunner
 
 __all__ = [
@@ -74,10 +91,17 @@ __all__ = [
     # Context
     'BatchContext',
     # Discovery
+    'IMAGE_PATTERNS',
     'discover_files',
+    'find_matching_image',
+    'image_stem',
     'is_batch_input',
+    # Results
+    'replacing',
+    'result_path',
     # Logging
     'batch_logger',
+    'batch_warning',
     'BatchLogger',
     # Runner
     'BatchRunner',

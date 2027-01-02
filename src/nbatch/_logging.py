@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import logging
 from contextlib import contextmanager
+from contextvars import ContextVar
 from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal
@@ -215,3 +216,40 @@ def batch_logger(
         for handler in handlers:
             handler.close()
             logger.removeHandler(handler)
+
+
+# The warnings of the item that is being processed, if a BatchRunner runs it.
+_warnings: ContextVar[list[str] | None] = ContextVar(
+    'nbatch_warnings', default=None
+)
+
+
+def batch_warning(message: str) -> None:
+    """Warn about the current item, from inside a batch function.
+
+    The warning is in the batch log, next to the name of the item, and counts
+    for `BatchRunner.warning_count`. Without a `BatchRunner` it goes to the
+    ``nbatch`` logger.
+
+    Examples
+    --------
+    >>> def process(path):
+    ...     if path.stat().st_size == 0:
+    ...         batch_warning('the file is empty')
+    """
+    messages = _warnings.get()
+    if messages is None:
+        logging.getLogger('nbatch').warning(message)
+    else:
+        messages.append(message)
+
+
+@contextmanager
+def collect_warnings() -> Generator[list[str], None, None]:
+    """Collect what `batch_warning` is called with."""
+    messages: list[str] = []
+    token = _warnings.set(messages)
+    try:
+        yield messages
+    finally:
+        _warnings.reset(token)
